@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐟 摸鱼村 · Fish Village</title>
+<style>
+  :root {
+    --bg: #0d0e14; --bg2: #161821; --bg3: #1e2030; --border: #2a2d3a;
+    --text: #c8d3f5; --text2: #7a88cf; --text3: #444b6a;
+    --green: #c3e88d; --blue: #82aaff; --yellow: #ffc777; --red: #ff757f;
+    --purple: #c099ff; --teal: #4fd6be; --orange: #ff966c; --pink: #fca7ea;
+    --pixel: 'Courier New', 'Consolas', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--pixel); font-size: 13px; min-height: 100vh; display: flex; flex-direction: column; }
+  #header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 8px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  #header h1 { font-size: 15px; color: var(--teal); letter-spacing: 2px; text-shadow: 0 0 8px var(--teal); white-space: nowrap; }
+  .hbar { display: flex; gap: 12px; flex-wrap: wrap; flex: 1; }
+  .res-chip { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 3px 10px; font-size: 12px; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .res-chip .ico { font-size: 14px; }
+  .res-chip .val { color: var(--yellow); font-weight: bold; }
+  #day-chip { background: var(--bg3); border: 1px solid var(--purple); border-radius: 4px; padding: 3px 10px; font-size: 12px; color: var(--purple); }
+  #main { display: grid; grid-template-columns: 220px 1fr 260px; flex: 1; overflow: hidden; height: calc(100vh - 44px); }
+  #map-panel { border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  #map-title { padding: 8px 12px; background: var(--bg2); border-bottom: 1px solid var(--border); font-size: 11px; color: var(--text2); letter-spacing: 1px; }
+  #village-map { flex: 1; padding: 12px; overflow-y: auto; line-height: 1.55; font-size: 13px; }
+  #village-map .map-row { display: block; white-space: pre; }
+  #center-panel { display: flex; flex-direction: column; overflow: hidden; }
+  #tab-bar { background: var(--bg2); border-bottom: 1px solid var(--border); display: flex; gap: 0; }
+  .tab-btn { padding: 8px 16px; cursor: pointer; font-family: var(--pixel); font-size: 12px; color: var(--text2); background: none; border: none; border-right: 1px solid var(--border); border-bottom: 2px solid transparent; transition: color 0.1s; letter-spacing: 1px; }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--teal); border-bottom: 2px solid var(--teal); background: var(--bg3); }
+  #tab-content { flex: 1; overflow-y: auto; padding: 16px; }
+  .section-title { font-size: 11px; color: var(--text3); letter-spacing: 2px; margin-bottom: 10px; text-transform: uppercase; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .bcard { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s; position: relative; overflow: hidden; }
+  .bcard:hover:not(.disabled) { border-color: var(--teal); background: var(--bg3); }
+  .bcard.disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+  .bcard .card-icon { font-size: 24px; display: block; margin-bottom: 6px; line-height: 1; }
+  .bcard .card-name { font-size: 12px; color: var(--text); font-weight: bold; margin-bottom: 3px; }
+  .bcard .card-desc { font-size: 11px; color: var(--text2); line-height: 1.4; margin-bottom: 6px; }
+  .bcard .card-cost { font-size: 11px; color: var(--yellow); }
+  .bcard .card-lv { position: absolute; top: 8px; right: 8px; font-size: 10px; color: var(--purple); background: rgba(192,153,255,0.12); border-radius: 3px; padding: 1px 5px; }
+  #log-panel { border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+  #log-title { padding: 8px 12px; background: var(--bg2); border-bottom: 1px solid var(--border); font-size: 11px; color: var(--text2); letter-spacing: 1px; }
+  #log-list { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column-reverse; }
+  .log-entry { padding: 4px 0; border-bottom: 1px solid #1a1b25; font-size: 11px; line-height: 1.5; }
+  .log-entry .log-time { color: var(--text3); margin-right: 6px; }
+  .log-entry.good .log-msg { color: var(--green); }
+  .log-entry.bad .log-msg { color: var(--red); }
+  .log-entry.info .log-msg { color: var(--blue); }
+  .log-entry.event .log-msg { color: var(--yellow); }
+  .log-entry.default .log-msg { color: var(--text); }
+  .pixel-art { font-size: 13px; line-height: 1.4; white-space: pre; color: var(--blue); background: rgba(130,170,255,0.04); border: 1px solid var(--border); border-radius: 4px; padding: 8px 12px; margin-bottom: 12px; overflow-x: auto; }
+  .worker-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 5px; padding: 8px 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .worker-avatar { font-size: 20px; width: 32px; text-align: center; }
+  .worker-info { flex: 1; }
+  .worker-name { font-size: 12px; color: var(--text); margin-bottom: 2px; }
+  .worker-job { font-size: 11px; color: var(--text2); }
+  .worker-stat { font-size: 11px; color: var(--green); white-space: nowrap; }
+  .prog-wrap { background: var(--bg3); border-radius: 3px; height: 6px; width: 100%; overflow: hidden; margin-top: 4px; }
+  .prog-bar { height: 100%; border-radius: 3px; background: var(--teal); transition: width 0.3s; }
+  .event-banner { background: rgba(255,199,119,0.08); border: 1px solid var(--yellow); border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; animation: blink-border 1.2s infinite alternate; }
+  @keyframes blink-border { from { border-color: var(--yellow); } to { border-color: transparent; } }
+  .event-banner .ev-title { font-size: 12px; color: var(--yellow); margin-bottom: 4px; font-weight: bold; }
+  .event-banner .ev-desc { font-size: 11px; color: var(--text2); margin-bottom: 8px; }
+  .ev-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ev-btn { padding: 5px 12px; font-family: var(--pixel); font-size: 11px; border-radius: 4px; cursor: pointer; border: 1px solid var(--border); background: var(--bg3); color: var(--text); transition: all 0.1s; letter-spacing: 0.5px; }
+  .ev-btn:hover { border-color: var(--teal); color: var(--teal); }
+  .ev-btn.primary { border-color: var(--yellow); color: var(--yellow); }
+  #ticker { position: fixed; bottom: 0; left: 0; right: 0; height: 22px; background: var(--bg2); border-top: 1px solid var(--border); overflow: hidden; display: flex; align-items: center; }
+  #ticker-inner { white-space: nowrap; font-size: 11px; color: var(--text3); animation: ticker-scroll 60s linear infinite; padding-left: 100%; }
+  @keyframes ticker-scroll { from { transform: translateX(0); } to { transform: translateX(-200%); } }
+  #ticker-inner span { margin-right: 80px; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .c-water { color: #82aaff; } .c-tree { color: #c3e88d; } .c-house { color: #ffc777; }
+  .c-mine { color: #888888; } .c-farm { color: #c3e88d; } .c-path { color: #665544; }
+  .c-fish { color: #4fd6be; } .c-mountain { color: #aaaaaa; } .c-market { color: #fca7ea; }
+  .c-sky { color: #2a3a5a; }
+  .happy-bar-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; margin-bottom: 14px; }
+  .happy-bar-title { font-size: 11px; color: var(--text2); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .happy-bar-big { background: var(--bg3); border-radius: 4px; height: 10px; overflow: hidden; margin-bottom: 6px; }
+  .happy-bar-big .bar { height: 100%; border-radius: 4px; transition: width 0.5s, background 0.5s; }
+  .happy-detail { font-size: 10px; color: var(--text3); line-height: 1.6; }
+  .happy-detail span.pos { color: var(--green); }
+  .happy-detail span.neg { color: var(--red); }
+  .attract-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; margin-bottom: 14px; }
+  .attract-title { font-size: 11px; color: var(--blue); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>[ 摸鱼村 ]</h1>
+  <div class="hbar">
+    <div class="res-chip"><span class="ico">🪙</span><span>金币</span><span class="val" id="r-gold">200</span></div>
+    <div class="res-chip"><span class="ico">🌾</span><span>粮食</span><span class="val" id="r-food">50</span></div>
+    <div class="res-chip"><span class="ico">🪵</span><span>木材</span><span class="val" id="r-wood">30</span></div>
+    <div class="res-chip"><span class="ico">⛏️</span><span>石料</span><span class="val" id="r-stone">20</span></div>
+    <div class="res-chip"><span class="ico">👷</span><span>人口</span><span class="val" id="r-pop">3</span>/<span id="r-pop-max">5</span><span id="r-pop-trend" style="font-size:11px;margin-left:2px;"></span></div>
+    <div class="res-chip"><span class="ico">😊</span><span>幸福</span><span class="val" id="r-happy">72</span>%</div>
+  </div>
+  <div id="day-chip">📅 第 <span id="day-num">1</span> 天</div>
+</div>
+
+<div id="main">
+  <div id="map-panel">
+    <div id="map-title">▣ 村庄地图</div>
+    <div id="village-map"></div>
+  </div>
+  <div id="center-panel">
+    <div id="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('build')" id="tab-build">⚒ 建造</button>
+      <button class="tab-btn" onclick="switchTab('gather')" id="tab-gather">🌿 采集</button>
+      <button class="tab-btn" onclick="switchTab('workers')" id="tab-workers">👥 村民</button>
+      <button class="tab-btn" onclick="switchTab('market')" id="tab-market">🏪 市场</button>
+    </div>
+    <div id="tab-content"></div>
+  </div>
+  <div id="log-panel">
+    <div id="log-title">📜 事件日志</div>
+    <div id="log-list"></div>
+  </div>
+</div>
+
+<div id="ticker">
+  <div id="ticker-inner">
+    <span>📰 据说隔壁村发现了一个古老的鱼骨图腾...</span>
+    <span>☀️ 今天天气晴朗，适合出海捕鱼</span>
+    <span>💡 小贴士：建花园和小酒馆可以大幅提升幸福度</span>
+    <span>🐟 大鱼报价今日上涨 +15%</span>
+    <span>🌧️ 明日预报：小雨，农田产量+20%</span>
+    <span>📰 幸福度越高，越容易吸引外村人来定居！</span>
+    <span>⚡ 升级建筑可以获得更多产出</span>
+    <span>🎉 村民节日：每逢满月，金币+50</span>
+    <span>🎭 建造戏台可以举办文艺演出，幸福度大增！</span>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  GAME STATE
+// ============================================================
+var G = {
+  day: 1, tick: 0,
+  res: { gold: 200, food: 50, wood: 30, stone: 20 },
+  pop: 3, popMax: 5, happy: 72,
+  reputation: 10,
+  workers: [
+    { id: 0, name: '阿铭', avatar: '👨🌾', job: '农夫', task: '种田', morale: 80, xp: 0, level: 1 },
+    { id: 1, name: '小鱼', avatar: '🧑', job: '渔夫', task: '捕鱼', morale: 90, xp: 0, level: 1 },
+    { id: 2, name: '老石', avatar: '👴', job: '矿工', task: '挖矿', morale: 65, xp: 0, level: 1 }
+  ],
+  buildings: {
+    hut:     { name: '茅屋',   level: 1, max: 5, built: 1 },
+    farm:    { name: '农场',   level: 1, max: 3, built: 0 },
+    sawmill: { name: '锯木厂', level: 0, max: 2, built: 0 },
+    mine:    { name: '矿洞',   level: 0, max: 2, built: 0 },
+    pond:    { name: '鱼塘',   level: 0, max: 2, built: 0 },
+    market:  { name: '集市',   level: 0, max: 1, built: 0 },
+    tavern:  { name: '小酒馆', level: 0, max: 1, built: 0 },
+    granary: { name: '粮仓',   level: 0, max: 2, built: 0 },
+    garden:  { name: '花园',   level: 0, max: 2, built: 0 },
+    shrine:  { name: '庙宇',   level: 0, max: 1, built: 0 },
+    theater: { name: '戏台',   level: 0, max: 1, built: 0 },
+    bath:    { name: '温泉',   level: 0, max: 1, built: 0 }
+  },
+  event: null, eventQueue: [],
+  dayTimer: 0, dayLength: 30,
+  activeTab: 'build',
+  lastGatherTime: {},
+  hungerDays: 0,
+  birthProgress: 0,
+  popFleeWarn: false,
+  attractProgress: 0,
+  festivalCooldown: 0,
+  lastEventDay: 0,
+  nextEventDay: 3
+};
+
+// ============================================================
+//  NAME POOLS
+// ============================================================
+var WORKER_NAMES   = ['小翠','阿贵','大柱','秀兰','铁蛋','狗蛋','二丫','花花','来福','春桃','旺财','小六',
+                       '翠花','阿福','二柱','秀秀','大壮','小芳','老铁','春花','阿牛','冬梅','小虎','月娘','石磊'];
+var WORKER_JOBS    = ['渔夫','农夫','樵夫','商人','厨师','铁匠','猎人','药师','乐师','工匠'];
+var WORKER_AVATARS = ['👨','👩','🧑','👦','👧','🧒'];
+
+// ============================================================
+//  BUILDING DEFINITIONS
+// ============================================================
+var BUILD_DEFS = [
+  { id: 'hut',     icon: '🏠', name: '茅屋',   desc: '增加人口上限+2',              costFn: function(lv){ return {wood:20+lv*10, stone:10+lv*5}; }, maxBuilt: 5, effect: function(){ G.popMax = 3 + G.buildings.hut.built * 2; } },
+  { id: 'farm',    icon: '🌾', name: '农场',   desc: '每天产粮+8',                  costFn: function(){ return {wood:30, stone:0}; }, maxBuilt: 3, effect: function(){} },
+  { id: 'sawmill', icon: '🪵', name: '锯木厂', desc: '每天产木+10',                 costFn: function(){ return {wood:15, stone:25}; }, maxBuilt: 2, effect: function(){} },
+  { id: 'mine',    icon: '⛏️', name: '矿洞',   desc: '每天产石+8，偶尔出矿石',      costFn: function(){ return {wood:25, stone:15, gold:30}; }, maxBuilt: 2, effect: function(){} },
+  { id: 'pond',    icon: '🐟', name: '鱼塘',   desc: '每天产粮+5，金币+10',         costFn: function(){ return {wood:20, stone:10, gold:20}; }, maxBuilt: 2, effect: function(){} },
+  { id: 'market',  icon: '🏪', name: '集市',   desc: '开启交易，交易优惠+10%/级',    costFn: function(){ return {wood:40, stone:40, gold:80}; }, maxBuilt: 1, effect: function(){} },
+  { id: 'tavern',  icon: '🍺', name: '小酒馆', desc: '每天幸福+5，可招募村民',      costFn: function(){ return {wood:35, stone:20, gold:60}; }, maxBuilt: 1, effect: function(){} },
+  { id: 'granary', icon: '🏚', name: '粮仓',   desc: '粮食上限+100，防止腐烂',      costFn: function(){ return {wood:30, stone:20}; }, maxBuilt: 2, effect: function(){} },
+  { id: 'garden',  icon: '🌺', name: '花园',   desc: '每天幸福+3，村庄更美',        costFn: function(){ return {wood:15, stone:5, gold:25}; }, maxBuilt: 2, effect: function(){} },
+  { id: 'shrine',  icon: '⛩️', name: '庙宇',   desc: '幸福衰减-50%，每天幸福+4',    costFn: function(){ return {wood:50, stone:50, gold:100}; }, maxBuilt: 1, effect: function(){} },
+  { id: 'theater', icon: '🎭', name: '戏台',   desc: '每月自动举办演出，幸福+15',   costFn: function(){ return {wood:40, stone:30, gold:70}; }, maxBuilt: 1, effect: function(){} },
+  { id: 'bath',    icon: '♨️', name: '温泉',   desc: '每天幸福+6，可治疗疫病',      costFn: function(){ return {wood:45, stone:45, gold:90}; }, maxBuilt: 1, effect: function(){} }
+];
+
+// ============================================================
+//  GATHER DEFINITIONS (global, shared by render + logic)
+// ============================================================
+var GATHER_DEFS = [
+  { id: 'fish',   icon: '🐟', name: '捕鱼', reward: { food: 8, gold: 5 },  cd: 8000,  desc: '在村边小河捕鱼' },
+  { id: 'chop',   icon: '🪵', name: '砍树', reward: { wood: 12 },          cd: 10000, desc: '在森林里伐木' },
+  { id: 'mine',   icon: '⛏️', name: '挖矿', reward: { stone: 10 },         cd: 12000, desc: '在山脚挖石料' },
+  { id: 'forage', icon: '🌿', name: '采集', reward: { food: 15 },          cd: 9000,  desc: '采集野果和浆果' },
+  { id: 'hunt',   icon: '🏹', name: '打猎', reward: { food: 20, gold: 10 }, cd: 15000, desc: '去森林深处狩猎' },
+  { id: 'trade',  icon: '🛒', name: '行商', reward: { gold: 30 },          cd: 20000, desc: '去邻村交换货物' }
+];
+
+// ============================================================
+//  TRADE DEFINITIONS (global) — 买卖差价合理化
+//  卖出: 资源→金币 (折扣价，商人赚差价)
+//  买入: 金币→资源 (溢价，需花更多)
+//  集市升级每级额外+10%获取量
+// ============================================================
+var TRADES_DEF = [
+  { label: '卖出木材', give: { wood: 20 },  get: { gold: 14 },  desc: '将木材卖给商人' },
+  { label: '卖出石料', give: { stone: 15 }, get: { gold: 12 },  desc: '将石料卖给商人' },
+  { label: '卖出粮食', give: { food: 30 },  get: { gold: 18 },  desc: '将余粮卖给商人' },
+  { label: '买入木材', give: { gold: 20 },  get: { wood: 22 },  desc: '从商人处购入木材' },
+  { label: '买入粮食', give: { gold: 20 },  get: { food: 26 },  desc: '从商人处购入粮食' },
+  { label: '买入石料', give: { gold: 18 },  get: { stone: 16 },  desc: '从商人处购入石料' }
+];
+
+// ============================================================
+//  EVENT POOL (大量扩充)
+// ============================================================
+var EVENT_POOL = [
+  // === 正面事件 ===
+  {
+    title: '丰收之年', desc: '风调雨顺，农田大丰收！',
+    choices: [
+      { label: '🎉 欢庆丰收', action: function() { gain({food:60,gold:20}); G.happy=Math.min(100,G.happy+10); addLog('举办丰收节，粮食+60，幸福+10','event'); } },
+      { label: '📦 储备粮食', action: function() { gain({food:100}); addLog('选择储备粮食，获得粮食+100','good'); } }
+    ]
+  },
+  {
+    title: '流浪商人', desc: '一名神秘商人路过，提供特殊交易。',
+    choices: [
+      { label: '💰 花50金购买地图', action: function() { if(canAfford({gold:50})){spend({gold:50});gain({wood:80,stone:80});addLog('购得藏宝图，获得大量资源！','event');}else{addLog('金币不足','bad');} } },
+      { label: '🚶 送客离开', action: function() { addLog('礼貌地送走了商人','info'); } }
+    ]
+  },
+  {
+    title: '篝火晚会', desc: '村民们自发组织了篝火晚会！',
+    choices: [
+      { label: '🎵 参加庆典', action: function() { if(G.res.food>=20){G.res.food-=20;G.happy=Math.min(100,G.happy+20);addLog('消耗粮食20，幸福大幅提升+20','event');}else{addLog('粮食不足20，无法举办','bad');} } },
+      { label: '📋 继续工作', action: function() { addLog('专注生产，错过了欢乐时光','info'); } }
+    ]
+  },
+  {
+    title: '暴风雨倒木', desc: '暴风雨过后，村边倒伏了大量木材！',
+    choices: [
+      { label: '🪵 收集木材', action: function() { gain({wood:40}); addLog('收集倒伏树木，获得木材+40','good'); } },
+      { label: '🔧 加固建筑', action: function() { if(canAfford({wood:15,stone:10})){spend({wood:15,stone:10});addLog('加固建筑，防止后续损失','info');}else{addLog('资源不足','bad');} } }
+    ]
+  },
+  {
+    title: '发现金矿脉', desc: '矿工在山里发现了一条小型金矿脉！',
+    choices: [
+      { label: '⛏️ 立即开采', action: function() { var g = 30 + Math.floor(Math.random()*40); gain({gold:g}); addLog('开采金矿脉，获得金币+' + g + '！','event'); } },
+      { label: '🗺️ 标记位置备用', action: function() { gain({gold:15}); G.reputation += 3; addLog('标记了矿脉位置，获得少量金币，声望+3','good'); } }
+    ]
+  },
+  {
+    title: '旅行艺人', desc: '一位旅行艺人路过村子，表演了一段精彩的节目。',
+    choices: [
+      { label: '🎭 邀请驻留演出', action: function() { if(canAfford({gold:20})){spend({gold:20});G.happy=Math.min(100,G.happy+15);G.reputation+=2;addLog('邀请艺人演出，幸福+15，声望+2','event');}else{addLog('金币不足','bad');} } },
+      { label: '👏 打赏5金送行', action: function() { if(canAfford({gold:5})){spend({gold:5});G.happy=Math.min(100,G.happy+5);addLog('打赏艺人，幸福+5','good');}else{addLog('金币不足，艺人失望离开','info');} } }
+    ]
+  },
+  {
+    title: '温泉喷涌', desc: '村后山涌出一股温泉！村民兴奋不已。',
+    choices: [
+      { label: '♨️ 建设温泉浴场', action: function() { if(canAfford({wood:30,stone:30,gold:40})){spend({wood:30,stone:30,gold:40});G.happy=Math.min(100,G.happy+12);addLog('建设了温泉浴场，幸福+12！','event');}else{addLog('资源不足，无法建设','bad');} } },
+      { label: '🌊 先享受再说', action: function() { G.happy=Math.min(100,G.happy+8); addLog('村民享受了天然温泉，幸福+8','good'); } }
+    ]
+  },
+  {
+    title: '天降瑞雪', desc: '冬日瑞雪兆丰年，明年农田产量将提升！',
+    choices: [
+      { label: '⛄ 出门玩雪', action: function() { G.happy=Math.min(100,G.happy+8); addLog('村民们在雪地里嬉戏，幸福+8','event'); } },
+      { label: '🏠 趁机修缮', action: function() { gain({wood:10,stone:10}); addLog('趁雪天修缮了房屋，获得少量材料','good'); } }
+    ]
+  },
+  {
+    title: '商队经过', desc: '一支大型商队在村口歇脚，带来了各地的货物。',
+    choices: [
+      { label: '🤝 热情招待', action: function() { if(G.res.food>=15){G.res.food-=15;gain({gold:40,wood:20});G.reputation+=5;addLog('招待商队，获得金币40、木材20，声望+5','event');}else{addLog('粮食不足，无法招待','bad');} } },
+      { label: '🛡️ 保持警惕', action: function() { addLog('保持警惕，商队离开了','info'); } }
+    ]
+  },
+  // === 中性事件 ===
+  {
+    title: '移民潮', desc: '远处发生战乱，一批流民涌来，是否接收？',
+    choices: [
+      { label: '🏠 接收移民', action: function() { var slots=G.popMax-G.pop; if(slots<=0){addLog('住房不足，无法接收','bad');return;} var n=Math.min(slots,2); for(var i=0;i<n;i++)birthNewWorker(true); G.res.food-=20*n; G.reputation+=3; addLog('接收了'+n+'名移民，消耗粮食'+(20*n)+'，声望+3','good'); } },
+      { label: '🚪 婉拒离去', action: function() { addLog('婉拒了移民，村庄保持现状','info'); } }
+    ]
+  },
+  {
+    title: '哲学家来访', desc: '一位博学的哲学家来到村子，要求举办讲座。',
+    choices: [
+      { label: '📚 举办讲座', action: function() { if(canAfford({gold:15})){spend({gold:15});G.happy=Math.min(100,G.happy+8);G.reputation+=3;addLog('举办哲学讲座，幸福+8，声望+3','event');}else{addLog('金币不足','bad');} } },
+      { label: '🤔 婉言谢绝', action: function() { addLog('谢绝了哲学家的提议','info'); } }
+    ]
+  },
+  {
+    title: '季节更替', desc: '季节变换，村民们议论纷纷。',
+    choices: [
+      { label: '🎊 举办季节庆典', action: function() { if(G.res.food>=25){G.res.food-=25;G.happy=Math.min(100,G.happy+12);addLog('消耗粮食25举办庆典，幸福+12','event');}else{addLog('粮食不足，无法举办','bad');} } },
+      { label: '🌾 正常劳作', action: function() { gain({food:10}); addLog('专注于季节农活，获得粮食+10','good'); } }
+    ]
+  },
+  {
+    title: '失物招领', desc: '在路边发现一个包裹，里面似乎有价值不菲的物品。',
+    choices: [
+      { label: '📦 交还给失主', action: function() { G.reputation+=5; G.happy=Math.min(100,G.happy+5); addLog('物归原主，声望+5，幸福+5','good'); } },
+      { label: '💰 据为己有', action: function() { gain({gold:25}); G.reputation=Math.max(0,G.reputation-3); addLog('私吞了包裹，获得金币25，声望-3','event'); } }
+    ]
+  },
+  {
+    title: '钓鱼大赛', desc: '村民们提议举办一场钓鱼大赛！',
+    choices: [
+      { label: '🎣 举办大赛', action: function() { if(canAfford({food:10})){spend({food:10});var prize=15+Math.floor(Math.random()*20); gain({food:prize,gold:10}); G.happy=Math.min(100,G.happy+10); addLog('钓鱼大赛圆满结束！获得粮食+'+prize+'、金币+10，幸福+10','event');}else{addLog('粮食不足','bad');} } },
+      { label: '❌ 下次再说', action: function() { addLog('取消了钓鱼大赛','info'); } }
+    ]
+  },
+  // === 负面事件 ===
+  {
+    title: '山体滑坡', desc: '矿洞附近发生轻微滑坡，矿工受伤。',
+    choices: [
+      { label: '🏥 花20金治疗', action: function() { if(canAfford({gold:20})){spend({gold:20});addLog('支付医疗费用，矿工恢复健康','good');}else{addLog('金币不足，矿工士气下降','bad');for(var i=0;i<G.workers.length;i++)G.workers[i].morale=Math.max(10,G.workers[i].morale-10);} } },
+      { label: '😤 继续生产', action: function() { G.res.stone=Math.max(0,G.res.stone-20); G.happy=Math.max(0,G.happy-15); for(var i=0;i<G.workers.length;i++)G.workers[i].morale=Math.max(10,G.workers[i].morale-8); addLog('强行生产，石料损失20，幸福-15','bad'); } }
+    ]
+  },
+  {
+    title: '瘟疫警报', desc: '附近出现疫病，村民人心惶惶！',
+    choices: [
+      { label: '💊 花40金防疫', action: function() { var cost = G.buildings.bath.built > 0 ? 20 : 40; if(canAfford({gold:cost})){spend({gold:cost});addLog('花费'+cost+'金采购草药，成功遏制疫情，幸福+5','good');G.happy=Math.min(100,G.happy+5);}else{addLog('金币不足，疫情蔓延！','bad');loseWorker('疫病出走');G.happy=Math.max(0,G.happy-15);} } },
+      { label: '🔒 封村隔离', action: function() { G.happy=Math.max(0,G.happy-10); addLog('封村隔离，村民情绪低落，幸福-10','bad'); } }
+    ]
+  },
+  {
+    title: '盗贼来袭', desc: '一群盗贼在夜间潜入村子！',
+    choices: [
+      { label: '⚔️ 组织抵抗', action: function() { if(G.pop>=4){gain({gold:20});G.reputation+=3;G.happy=Math.min(100,G.happy+5);addLog('成功击退盗贼！缴获金币20，声望+3，幸福+5','event');}else{G.res.gold=Math.max(0,G.res.gold-30);G.res.food=Math.max(0,G.res.food-20);G.happy=Math.max(0,G.happy-10);addLog('人手不足，被盗贼抢走了金币30、粮食20！','bad');} } },
+      { label: '💰 破财消灾', action: function() { var loss=Math.min(G.res.gold,20); spend({gold:loss}); addLog('交出'+loss+'金币打发盗贼','bad'); } }
+    ]
+  },
+  {
+    title: '干旱来袭', desc: '连续晴天，水源减少，农田受到影响。',
+    choices: [
+      { label: '💧 组织打井', action: function() { if(canAfford({gold:25,wood:15})){spend({gold:25,wood:15});addLog('花费资源成功打井，减轻了旱情影响','good');}else{addLog('资源不足，旱情加重','bad');G.res.food=Math.max(0,G.res.food-15);G.happy=Math.max(0,G.happy-8);} } },
+      { label: '🙏 祈祷降雨', action: function() { if(G.buildings.shrine.built>0&&Math.random()<0.5){addLog('庙宇祈福成功，天降甘霖！','event');G.happy=Math.min(100,G.happy+5);}else{G.res.food=Math.max(0,G.res.food-15);G.happy=Math.max(0,G.happy-10);addLog('天公不作美，粮食损失15，幸福-10','bad');} } }
+    ]
+  },
+  {
+    title: '火灾！', desc: '村中一处建筑意外起火！',
+    choices: [
+      { label: '🚒 紧急灭火', action: function() { if(canAfford({wood:20,stone:10})){spend({wood:20,stone:10});addLog('紧急灭火成功，消耗木材20、石料10','good');}else{G.happy=Math.max(0,G.happy-12);addLog('灭火不力，幸福度-12','bad');} } },
+      { label: '🏃 紧急疏散', action: function() { G.happy=Math.max(0,G.happy-8); G.res.wood=Math.max(0,G.res.wood-15); addLog('疏散村民，部分财产受损，幸福-8','bad'); } }
+    ]
+  },
+  {
+    title: '村民纠纷', desc: '两名村民因土地问题发生争执。',
+    choices: [
+      { label: '⚖️ 公正调解', action: function() { G.happy=Math.min(100,G.happy+3); G.reputation+=2; addLog('公正调解了纠纷，幸福+3，声望+2','good'); } },
+      { label: '💢 偏袒一方', action: function() { G.happy=Math.max(0,G.happy-8); for(var i=0;i<G.workers.length;i++){if(Math.random()<0.5)G.workers[i].morale=Math.max(10,G.workers[i].morale-10);} addLog('偏袒一方引起不满，幸福-8','bad'); } }
+    ]
+  },
+  {
+    title: '野兽出没', desc: '村外发现了野兽的踪迹，牲畜受到威胁！',
+    choices: [
+      { label: '🏹 组织狩猎队', action: function() { if(G.pop>=3){var loot=10+Math.floor(Math.random()*15); gain({food:loot,gold:10});G.reputation+=2;addLog('狩猎成功！获得食物+'+loot+'、金币10，声望+2','event');}else{addLog('人手不足，无法组织狩猎','bad');G.res.food=Math.max(0,G.res.food-10);} } },
+      { label: '🛡️ 加固栅栏', action: function() { if(canAfford({wood:15})){spend({wood:15});addLog('加固了栅栏，暂时安全了','info');}else{G.res.food=Math.max(0,G.res.food-15);addLog('木材不足，野兽袭击了粮仓！粮食-15','bad');} } }
+    ]
+  },
+  {
+    title: '洪水预警', desc: '上游传来洪水预警，需要做好准备！',
+    choices: [
+      { label: '🏗️ 加高堤坝', action: function() { if(canAfford({wood:25,stone:15})){spend({wood:25,stone:15});G.reputation+=3;addLog('成功加固堤坝，声望+3','good');}else{G.res.food=Math.max(0,G.res.food-20);G.res.wood=Math.max(0,G.res.wood-15);G.happy=Math.max(0,G.happy-12);addLog('资源不足，洪水冲走了粮食20、木材15，幸福-12','bad');} } },
+      { label: '🏃 紧急转移', action: function() { G.res.food=Math.max(0,G.res.food-10);G.happy=Math.max(0,G.happy-5);addLog('紧急转移村民，损失粮食10，幸福-5','bad'); } }
+    ]
+  }
+];
+
+// ============================================================
+//  UTILITY FUNCTIONS
+// ============================================================
+function resIcon(k) {
+  return { gold: '🪙', food: '🌾', wood: '🪵', stone: '⛏' }[k] || k;
+}
+
+function canAfford(cost) {
+  for (var k in cost) { if ((G.res[k] || 0) < cost[k]) return false; }
+  return true;
+}
+
+function spend(cost) {
+  for (var k in cost) { G.res[k] = (G.res[k] || 0) - cost[k]; }
+}
+
+function gain(reward, mult) {
+  mult = mult || 1;
+  for (var k in reward) { G.res[k] = (G.res[k] || 0) + Math.round(reward[k] * mult); }
+}
+
+function refreshRes() {
+  document.getElementById('r-gold').textContent  = Math.max(0, Math.round(G.res.gold));
+  document.getElementById('r-food').textContent  = Math.max(0, Math.round(G.res.food));
+  document.getElementById('r-wood').textContent  = Math.max(0, Math.round(G.res.wood));
+  document.getElementById('r-stone').textContent = Math.max(0, Math.round(G.res.stone));
+  document.getElementById('r-pop').textContent   = G.pop;
+  document.getElementById('r-pop-max').textContent = G.popMax;
+  document.getElementById('r-happy').textContent = Math.round(G.happy);
+  var t = document.getElementById('r-pop-trend');
+  if (G.hungerDays >= 2) { t.textContent = '↓'; t.style.color = 'var(--red)'; }
+  else if (G.happy >= 70 && G.pop < G.popMax) { t.textContent = '↑'; t.style.color = 'var(--green)'; }
+  else { t.textContent = ''; }
+}
+
+function addLog(msg, type) {
+  type = type || 'default';
+  var list = document.getElementById('log-list');
+  var d = document.createElement('div');
+  d.className = 'log-entry ' + type;
+  var now = new Date();
+  var ts = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+  d.innerHTML = '<span class="log-time">[' + ts + ']</span><span class="log-msg">' + msg + '</span>';
+  list.insertBefore(d, list.firstChild);
+  while (list.children.length > 80) list.removeChild(list.lastChild);
+}
+
+// ============================================================
+//  HAPPINESS DETAIL CALCULATOR
+// ============================================================
+function getHappyBreakdown() {
+  var b = G.buildings;
+  var factors = [];
+  var base = 50;
+  factors.push({ name: '基础值', val: base, type: 'base' });
+
+  var gardenBonus = b.garden.built * 3 + b.garden.level * 2;
+  if (gardenBonus > 0) factors.push({ name: '花园', val: gardenBonus, type: 'pos' });
+
+  var tavernBonus = b.tavern.built * 5 + b.tavern.level * 2;
+  if (tavernBonus > 0) factors.push({ name: '小酒馆', val: tavernBonus, type: 'pos' });
+
+  var shrineBonus = b.shrine.built * 4 + b.shrine.level * 2;
+  if (shrineBonus > 0) factors.push({ name: '庙宇', val: shrineBonus, type: 'pos' });
+
+  var bathBonus = b.bath.built * 6 + b.bath.level * 2;
+  if (bathBonus > 0) factors.push({ name: '温泉', val: bathBonus, type: 'pos' });
+
+  if (b.theater.built > 0) factors.push({ name: '戏台(月度)', val: 2, type: 'pos' });
+
+  // 饱食加成
+  var foodPerCap = G.pop > 0 ? G.res.food / G.pop : 0;
+  if (foodPerCap >= 15) factors.push({ name: '饱食', val: 8, type: 'pos' });
+  else if (foodPerCap >= 8) factors.push({ name: '温饱', val: 3, type: 'pos' });
+  else if (foodPerCap < 3 && G.pop > 0) factors.push({ name: '饥饿', val: -10, type: 'neg' });
+
+  // 人口密度惩罚
+  if (G.pop > 0 && G.pop >= G.popMax) factors.push({ name: '拥挤', val: -5, type: 'neg' });
+
+  // 天然衰减（庙宇减半）
+  var decayRate = b.shrine.built > 0 ? -2 : -4;
+  factors.push({ name: '自然衰减', val: decayRate, type: 'neg' });
+
+  var total = 0;
+  for (var i = 0; i < factors.length; i++) total += factors[i].val;
+  return { factors: factors, total: total };
+}
+
+// ============================================================
+//  PIXEL MAP
+// ============================================================
+function buildMap() {
+  var b = G.buildings;
+  var wave = (G.tick % 4 < 2) ? '~' : '≈';
+  var fish = (G.tick % 6 < 3) ? '><>' : '<><';
+  var f = b.farm.built > 0 ? '<span class="c-farm">⬛⬛</span><span class="c-tree">🌿🌿</span>' : '<span class="c-tree">🌲🌲🌲🌲</span>';
+  var m = b.mine.built > 0 ? '<span class="c-mine">⛰⛏ </span>' : '<span class="c-mountain">🏔 🗻</span>';
+  var mk = b.market.built > 0 ? '<span class="c-market">🏪  </span>' : '<span class="c-path">□  □ </span>';
+  var tw = b.tavern.built > 0 ? '<span class="c-house">🍺  </span>' : '<span class="c-sky">☁  ☁ </span>';
+  var sw = b.sawmill.built > 0 ? '<span class="c-tree">🪚  </span>' : '<span class="c-tree">🌳  </span>';
+  var pl = b.pond.built > 0 ? '<span class="c-water">~' + fish + '~' + wave + '~</span>' : '<span class="c-path">. . . . .</span>';
+  var gd = b.garden.built > 0 ? '<span class="c-tree">🌺🌸</span>' : '<span class="c-path">🌿  </span>';
+  var sh = b.shrine.built > 0 ? '<span class="c-house">⛩️ </span>' : '<span class="c-sky">    </span>';
+  var th = b.theater.built > 0 ? '<span class="c-house">🎭  </span>' : '<span class="c-sky">    </span>';
+  var ba = b.bath.built > 0 ? '<span class="c-water">♨️♨️</span>' : '<span class="c-sky">    </span>';
+  var hr = '';
+  for (var i = 0; i < 5; i++) hr += i < b.hut.built ? '<span class="c-house">🏠</span>' : '<span class="c-sky">  </span>';
+  var lines = [
+    '<span class="c-sky">  ☁    ☀️    ☁  </span>',
+    '<span class="c-mountain">🏔</span>' + m + '<span class="c-mountain">🏔</span>',
+    sh + gd + ba,
+    tw + sw,
+    '<span class="c-tree">🌲</span>' + f + '<span class="c-tree">🌲</span>',
+    '<span class="c-path">  🛖  </span>' + hr,
+    '<span class="c-path"> ─────────── </span>',
+    mk + th + '<span class="c-house">⛺</span>',
+    '<span class="c-path"> · · · · · · </span>',
+    '<span class="c-water">🌊</span>' + pl + '<span class="c-water">🌊</span>',
+    '<span class="c-water">≈≈≈≈≈≈≈≈≈≈≈≈≈</span>'
+  ];
+  document.getElementById('village-map').innerHTML = lines.map(function(l){ return '<span class="map-row">' + l + '</span>'; }).join('');
+}
+
+// ============================================================
+//  TAB RENDERING
+// ============================================================
+function switchTab(tab) {
+  G.activeTab = tab;
+  var btns = document.querySelectorAll('.tab-btn');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  renderTab();
+}
+
+function renderTab() {
+  var ct = document.getElementById('tab-content');
+  if (G.activeTab === 'build')   ct.innerHTML = renderBuildTab();
+  if (G.activeTab === 'gather')  ct.innerHTML = renderGatherTab();
+  if (G.activeTab === 'workers') ct.innerHTML = renderWorkersTab();
+  if (G.activeTab === 'market')  ct.innerHTML = renderMarketTab();
+  renderEvent();
+}
+
+function renderEvent() {
+  if (!G.event) return;
+  var ct = document.getElementById('tab-content');
+  var banner = document.createElement('div');
+  banner.className = 'event-banner';
+  var btns = '';
+  for (var i = 0; i < G.event.choices.length; i++) {
+    btns += '<button class="ev-btn' + (i === 0 ? ' primary' : '') + '" onclick="resolveEvent(' + i + ')">' + G.event.choices[i].label + '</button>';
+  }
+  banner.innerHTML = '<div class="ev-title">⚡ 随机事件: ' + G.event.title + '</div><div class="ev-desc">' + G.event.desc + '</div><div class="ev-btns">' + btns + '</div>';
+  ct.insertBefore(banner, ct.firstChild);
+}
+
+// --- BUILD TAB ---
+function renderBuildTab() {
+  var html = '<div class="section-title">▣ 建筑建造</div><div class="card-grid">';
+  for (var i = 0; i < BUILD_DEFS.length; i++) {
+    var def = BUILD_DEFS[i];
+    var b = G.buildings[def.id];
+    var built = b.built || 0;
+    var canBuild = built < def.maxBuilt;
+    var cost = def.costFn(built);
+    var ok = canBuild && canAfford(cost);
+    var costStr = '';
+    for (var k in cost) costStr += resIcon(k) + cost[k] + ' ';
+    html += '<div class="bcard ' + (ok ? '' : 'disabled') + '" ' + (ok ? 'onclick="tryBuild(\'' + def.id + '\')"' : '') + '>'
+      + '<span class="card-icon">' + def.icon + '</span>'
+      + '<div class="card-name">' + def.name + '</div>'
+      + '<div class="card-desc">' + def.desc + '</div>'
+      + '<div class="card-cost">花费: ' + costStr + '</div>'
+      + '<div class="card-lv">×' + built + '/' + def.maxBuilt + '</div>'
+      + '</div>';
+  }
+  html += '</div><div class="section-title">▲ 升级已有建筑</div><div class="card-grid">';
+  for (var i = 0; i < BUILD_DEFS.length; i++) {
+    var def = BUILD_DEFS[i];
+    var b = G.buildings[def.id];
+    if (!b.built || b.level >= 3) continue;
+    var cost = def.costFn(b.level + 1);
+    var ok = canAfford(cost);
+    var costStr = '';
+    for (var k in cost) costStr += resIcon(k) + cost[k] + ' ';
+    html += '<div class="bcard ' + (ok ? '' : 'disabled') + '" ' + (ok ? 'onclick="tryUpgrade(\'' + def.id + '\')"' : '') + '>'
+      + '<span class="card-icon">' + def.icon + '</span>'
+      + '<div class="card-name">' + def.name + ' → Lv' + (b.level + 1) + '</div>'
+      + '<div class="card-desc">提升产出效率 +25%</div>'
+      + '<div class="card-cost">花费: ' + costStr + '</div>'
+      + '<div class="card-lv">Lv' + b.level + '</div>'
+      + '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// --- GATHER TAB ---
+function renderGatherTab() {
+  var now = Date.now();
+  var html = '<div class="pixel-art">🌿 采集场地 · 手动操作\n──────────────────────\n  [草地]  [河边]  [山脚]\n  [林子]  [荒野]  [古道]</div>'
+    + '<div class="section-title">▶ 手动采集</div><div class="card-grid">';
+  for (var i = 0; i < GATHER_DEFS.length; i++) {
+    var g = GATHER_DEFS[i];
+    var last = G.lastGatherTime[g.id] || 0;
+    var elapsed = now - last;
+    var ready = elapsed >= g.cd;
+    var prog = Math.min(1, elapsed / g.cd);
+    var rewardStr = '';
+    for (var k in g.reward) rewardStr += '+' + g.reward[k] + resIcon(k) + ' ';
+    var cdSec = Math.max(0, Math.ceil((g.cd - elapsed) / 1000));
+    html += '<div class="bcard ' + (ready ? '' : 'disabled') + '" id="gc-' + g.id + '" onclick="doGather(\'' + g.id + '\')">'
+      + '<span class="card-icon">' + g.icon + '</span>'
+      + '<div class="card-name">' + g.name + '</div>'
+      + '<div class="card-desc">' + g.desc + '</div>'
+      + '<div class="card-cost">' + rewardStr + '</div>'
+      + '<div class="prog-wrap"><div class="prog-bar" id="gp-' + g.id + '" style="width:' + (prog * 100).toFixed(0) + '%"></div></div>'
+      + '<div id="gs-' + g.id + '" style="font-size:10px;margin-top:3px;color:' + (ready ? 'var(--green)' : 'var(--text3)') + ';">' + (ready ? '✓ 点击操作' : '冷却 ' + cdSec + 's') + '</div>'
+      + '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// --- WORKERS TAB (含幸福度面板 + 吸引进度) ---
+function renderWorkersTab() {
+  var avgMorale = G.workers.length > 0 ? Math.round(G.workers.reduce(function(s, w) { return s + w.morale; }, 0) / G.workers.length) : 0;
+  var birthReady = G.happy >= 70 && G.pop < G.popMax && G.res.food >= G.pop * 6;
+  var birthProg = Math.min(100, Math.round(G.birthProgress));
+
+  // === 幸福度面板 ===
+  var bd = getHappyBreakdown();
+  var happyColor = G.happy >= 70 ? 'var(--green)' : (G.happy >= 40 ? 'var(--yellow)' : 'var(--red)');
+  var happyEmoji = G.happy >= 85 ? '😄' : (G.happy >= 60 ? '🙂' : (G.happy >= 35 ? '😐' : '😰'));
+  var happyLabel = G.happy >= 85 ? '非常幸福' : (G.happy >= 60 ? '比较满意' : (G.happy >= 35 ? '普通' : '不满'));
+
+  var html = '<div class="happy-bar-wrap">'
+    + '<div class="happy-bar-title"><span>😊 幸福度总览</span><span style="color:' + happyColor + ';font-weight:bold;">' + happyEmoji + ' ' + Math.round(G.happy) + '% ' + happyLabel + '</span></div>'
+    + '<div class="happy-bar-big"><div class="bar" style="width:' + Math.round(G.happy) + '%;background:' + happyColor + ';"></div></div>'
+    + '<div class="happy-detail">';
+  for (var i = 0; i < bd.factors.length; i++) {
+    var f = bd.factors[i];
+    var cls = f.type === 'pos' ? 'pos' : (f.type === 'neg' ? 'neg' : '');
+    var sign = f.val >= 0 ? '+' : '';
+    html += f.name + ': <span class="' + cls + '">' + sign + f.val + '</span>  ';
+  }
+  html += '</div></div>';
+
+  // === 吸引居民进度 ===
+  var canAttract = G.happy >= 60 && G.pop < G.popMax && G.reputation >= 5;
+  var attractProg = Math.min(100, Math.round(G.attractProgress));
+  if (canAttract || attractProg > 0) {
+    var ac = canAttract ? 'var(--blue)' : 'var(--text3)';
+    var attractRate = Math.max(0, Math.round((G.happy - 55) * 0.3 + G.reputation * 0.4));
+    html += '<div class="attract-box">'
+      + '<div class="attract-title">🏠 外村居民吸引进度 ' + attractProg + '%'
+      + (canAttract ? ' <span style="color:var(--green);">(+速度 ' + attractRate + '/天)</span>' : '')
+      + '</div>'
+      + '<div class="prog-wrap"><div class="prog-bar" style="width:' + attractProg + '%;background:' + ac + ';"></div></div>'
+      + '<div style="font-size:10px;color:var(--text3);margin-top:4px;">需要: 幸福≥60 · 空住房 · 声望≥5 · 当前声望 ' + G.reputation + '</div>'
+      + '</div>';
+  }
+
+  // === 人口状态 ===
+  var popLine = '';
+  if (G.hungerDays >= 3) popLine = '[人口] 危险 ⚠ 缺粮' + G.hungerDays + '天！村民正在出走';
+  else if (G.hungerDays >= 1) popLine = '[人口] 警戒 ⚠ 已缺粮' + G.hungerDays + '天，需尽快补粮';
+  else if (G.happy >= 70 && G.pop < G.popMax) popLine = '[人口] 繁荣 ↑ 生育进度 ' + birthProg + '%';
+  else if (G.pop >= G.popMax) popLine = '[人口] 已满 ■ 住房已满';
+  else popLine = '[人口] 稳定 — 平均士气 ' + avgMorale + '%';
+
+  var pixel = '👥 村民宿舍 · 共 ' + G.pop + '/' + G.popMax + ' 人\n──────────────────────\n';
+  for (var i = 0; i < G.workers.length; i++) {
+    var w = G.workers[i];
+    var bar = '';
+    var filled = Math.floor(w.morale / 20);
+    for (var j = 0; j < 5; j++) bar += j < filled ? '█' : '░';
+    pixel += '  ' + w.avatar + ' ' + w.name + '    [' + w.job + '] 精力:' + bar + '\n';
+  }
+  pixel += '──────────────────────\n' + popLine;
+
+  html += '<div class="pixel-art">' + pixel + '</div>';
+
+  // === 生育进度 ===
+  if (birthReady || birthProg > 0) {
+    var bc = birthReady ? 'var(--green)' : 'var(--text3)';
+    html += '<div style="margin-bottom:14px;padding:10px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:5px;">'
+      + '<div style="font-size:11px;color:var(--text2);margin-bottom:6px;">👶 自然生育进度 ' + birthProg + '% '
+      + (birthReady ? '<span style="color:var(--green);margin-left:8px;">✓ 条件满足</span>' : '<span style="color:var(--text3);margin-left:8px;">⚠ 条件未足</span>')
+      + '</div><div class="prog-wrap"><div class="prog-bar" style="width:' + birthProg + '%;background:' + bc + '"></div></div>'
+      + '<div style="font-size:10px;color:var(--text3);margin-top:4px;">需要: 幸福≥70 · 空住房 · 粮食储备≥' + (G.pop * 6) + '</div></div>';
+  }
+
+  if (G.hungerDays >= 2) {
+    html += '<div style="margin-bottom:12px;padding:8px 12px;background:rgba(255,117,127,0.08);border:1px solid var(--red);border-radius:5px;font-size:11px;color:var(--red);">⚠️ 连续缺粮' + G.hungerDays + '天！村民将持续出走！</div>';
+  }
+
+  // === 村民列表 ===
+  html += '<div class="section-title">▣ 村民列表</div>';
+  for (var i = 0; i < G.workers.length; i++) {
+    var w = G.workers[i];
+    var mc = w.morale > 60 ? 'var(--green)' : (w.morale > 30 ? 'var(--yellow)' : 'var(--red)');
+    var mn = w.morale <= 20 ? ' ⚠出走风险' : '';
+    html += '<div class="worker-card"><div class="worker-avatar">' + w.avatar + '</div><div class="worker-info">'
+      + '<div class="worker-name">' + w.name + ' <span style="color:var(--purple);font-size:10px;">Lv' + w.level + '</span><span style="color:var(--red);font-size:10px;">' + mn + '</span></div>'
+      + '<div class="worker-job">职业: ' + w.job + ' · 任务: ' + w.task + '</div>'
+      + '<div class="prog-wrap"><div class="prog-bar" style="width:' + w.morale + '%;background:' + mc + '"></div></div>'
+      + '</div><div class="worker-stat" style="color:' + mc + '">士气 ' + w.morale + '%</div></div>';
+  }
+
+  if (G.buildings.tavern.built > 0 && G.pop < G.popMax) {
+    html += '<div style="margin-top:12px;"><button class="ev-btn primary" onclick="recruitWorker()">🍺 招募新村民 (金币50)</button></div>';
+  } else if (G.pop >= G.popMax) {
+    html += '<div style="margin-top:12px;color:var(--text3);font-size:11px;">人口已达上限，建造更多茅屋来扩容</div>';
+  } else if (!G.buildings.tavern.built) {
+    html += '<div style="margin-top:12px;color:var(--text3);font-size:11px;">建造「小酒馆」后可花金币主动招募村民</div>';
+  }
+
+  // === 举办节日 ===
+  if (G.festivalCooldown <= 0 && G.res.food >= 30 && G.pop >= 2) {
+    html += '<div style="margin-top:10px;"><button class="ev-btn" onclick="holdFestival()">🎊 举办村庄节日 (粮食30)</button></div>';
+  } else if (G.festivalCooldown > 0) {
+    html += '<div style="margin-top:10px;color:var(--text3);font-size:11px;">🎊 村庄节日冷却中 (还需' + G.festivalCooldown + '天)</div>';
+  }
+
+  return html;
+}
+
+// --- MARKET TAB (修复交易率) ---
+function renderMarketTab() {
+  if (!G.buildings.market.built) return '<div style="color:var(--text2);font-size:12px;padding:20px 0;">需要先建造「集市」才能开启交易</div>';
+  var mlv = G.buildings.market.level;
+  var bonusPct = mlv * 10;
+  var sellFood = 0.6;
+  var sellWood = 0.7;
+  var sellStone = 0.8;
+  var buyFood = 0.77;
+  var buyWood = 0.91;
+  var buyStone = 1.0;
+  // 卖出单价（实际获得=单价×数量×集市加成）
+  var buyMult = 1 + bonusPct / 100;
+  var pixel = '🏪 集市 · 今日汇率';
+  if (bonusPct > 0) pixel += ' (+' + bonusPct + '%加成)';
+  pixel += '\n──────────────────────\n'
+    + '  📤 卖出: 🌾' + sellFood.toFixed(1) + '金  🪵' + sellWood.toFixed(1) + '金  ⛏' + sellStone.toFixed(1) + '金\n'
+    + '  📥 买入: 🌾' + (buyFood * buyMult).toFixed(2) + '金  🪵' + (buyWood * buyMult).toFixed(2) + '金  ⛏' + (buyStone * buyMult).toFixed(2) + '金\n'
+    + '──────────────────────\n'
+    + '  💡 升级集市可提升买入加成';
+
+  var html = '<div class="pixel-art">' + pixel + '</div>'
+    + '<div class="section-title">▶ 交易列表</div><div class="card-grid">';
+  for (var i = 0; i < TRADES_DEF.length; i++) {
+    var t = TRADES_DEF[i];
+    var ok = canAfford(t.give);
+    var label = '';
+    for (var k in t.give) label += t.give[k] + resIcon(k);
+    label += ' → ';
+    for (var k in t.get) label += t.get[k] + resIcon(k);
+    html += '<div class="bcard ' + (ok ? '' : 'disabled') + '" ' + (ok ? 'onclick="doTrade(' + i + ')"' : '') + '>'
+      + '<span class="card-icon">🔄</span><div class="card-name">' + label + '</div><div class="card-desc">' + t.desc + '</div></div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// ============================================================
+//  GAME ACTIONS
+// ============================================================
+function tryBuild(id) {
+  var def = null;
+  for (var i = 0; i < BUILD_DEFS.length; i++) { if (BUILD_DEFS[i].id === id) { def = BUILD_DEFS[i]; break; } }
+  if (!def) return;
+  var b = G.buildings[id];
+  if (b.built >= def.maxBuilt) { addLog('已达建造上限！', 'bad'); return; }
+  var cost = def.costFn(b.built);
+  if (!canAfford(cost)) { addLog('资源不足，无法建造' + def.name, 'bad'); return; }
+  spend(cost);
+  b.built = (b.built || 0) + 1;
+  if (b.built === 1) b.level = 1;
+  def.effect();
+  addLog('✓ 建造了一座「' + def.name + '」！(共' + b.built + '/' + def.maxBuilt + ')', 'good');
+  refreshRes();
+  buildMap();
+  renderTab();
+}
+
+function tryUpgrade(id) {
+  var def = null;
+  for (var i = 0; i < BUILD_DEFS.length; i++) { if (BUILD_DEFS[i].id === id) { def = BUILD_DEFS[i]; break; } }
+  if (!def) return;
+  var b = G.buildings[id];
+  if (!b.built || b.level >= 3) return;
+  var cost = def.costFn(b.level + 1);
+  if (!canAfford(cost)) { addLog('资源不足，无法升级' + def.name, 'bad'); return; }
+  spend(cost);
+  b.level++;
+  addLog('▲ 「' + def.name + '」升级到 Lv' + b.level + '！', 'good');
+  refreshRes();
+  renderTab();
+}
+
+function doGather(id) {
+  var g = null;
+  for (var i = 0; i < GATHER_DEFS.length; i++) { if (GATHER_DEFS[i].id === id) { g = GATHER_DEFS[i]; break; } }
+  if (!g) return;
+  var now = Date.now();
+  var last = G.lastGatherTime[id] || 0;
+  if (now - last < g.cd) {
+    addLog('⏳ ' + g.name + ' 冷却中，还需 ' + Math.ceil((g.cd - (now - last)) / 1000) + 's', 'info');
+    return;
+  }
+  G.lastGatherTime[id] = now;
+  var crit = Math.random() < 0.2;
+  var mult = crit ? 2 : 1;
+  gain(g.reward, mult);
+  var rs = '';
+  for (var k in g.reward) rs += '+' + Math.round(g.reward[k] * mult) + resIcon(k) + ' ';
+  addLog(g.icon + ' ' + g.name + '成功！获得 ' + rs + (crit ? ' 【暴击×2！】' : ''), crit ? 'event' : 'good');
+  refreshRes();
+  renderTab();
+}
+
+function doTrade(idx) {
+  var t = TRADES_DEF[idx];
+  if (!t || !canAfford(t.give)) { addLog('资源不足，无法完成交易', 'bad'); return; }
+  spend(t.give);
+  // 集市等级加成：买入时获得更多资源
+  var mlv = G.buildings.market.level;
+  var mult = 1 + mlv * 0.1;
+  var actualGet = {};
+  for (var k in t.get) {
+    actualGet[k] = Math.round(t.get[k] * mult);
+  }
+  gain(actualGet);
+  var gs = '', gt = '';
+  for (var k in t.give) gs += t.give[k] + resIcon(k) + ' ';
+  for (var k in actualGet) gt += '+' + actualGet[k] + resIcon(k) + ' ';
+  var bonusStr = mlv > 0 ? ' (集市Lv' + mlv + '加成+' + (mlv * 10) + '%)' : '';
+  addLog('🔄 交易: 支出 ' + gs + '，获得 ' + gt + bonusStr, 'good');
+  refreshRes();
+  renderTab();
+}
+
+function recruitWorker() {
+  if (!canAfford({ gold: 50 })) { addLog('金币不足，无法招募', 'bad'); return; }
+  if (G.pop >= G.popMax) { addLog('人口已达上限！', 'bad'); return; }
+  spend({ gold: 50 });
+  birthNewWorker(true);
+  addLog('🍺 花费50金币招募了一名新村民！', 'event');
+  refreshRes();
+  renderTab();
+}
+
+function holdFestival() {
+  if (G.festivalCooldown > 0) return;
+  if (!canAfford({ food: 30 })) { addLog('粮食不足30，无法举办节日', 'bad'); return; }
+  if (G.pop < 2) { addLog('至少需要2名村民才能举办节日', 'bad'); return; }
+  spend({ food: 30 });
+  var happyGain = 15 + Math.floor(Math.random() * 10);
+  G.happy = Math.min(100, G.happy + happyGain);
+  G.reputation += 3;
+  G.festivalCooldown = 5;
+  for (var i = 0; i < G.workers.length; i++) {
+    G.workers[i].morale = Math.min(100, G.workers[i].morale + 15);
+  }
+  addLog('🎊 举办了盛大的村庄节日！幸福+' + happyGain + '，声望+3，全体士气+15', 'event');
+  refreshRes();
+  renderTab();
+}
+
+// ============================================================
+//  POPULATION SYSTEM
+// ============================================================
+function birthNewWorker(migrant) {
+  if (G.pop >= G.popMax) return;
+  var usedNames = G.workers.map(function(w) { return w.name; });
+  var avail = WORKER_NAMES.filter(function(n) { return usedNames.indexOf(n) === -1; });
+  var name = avail.length > 0 ? avail[Math.floor(Math.random() * avail.length)] : '村民' + (G.workers.length + 1);
+  var job = WORKER_JOBS[Math.floor(Math.random() * WORKER_JOBS.length)];
+  var av = WORKER_AVATARS[Math.floor(Math.random() * WORKER_AVATARS.length)];
+  G.workers.push({ id: Date.now() + Math.floor(Math.random()*1000), name: name, avatar: av + '🌾', job: job, task: '空闲', morale: 80, xp: 0, level: 1 });
+  G.pop++;
+  if (migrant) addLog('🎉 外来移民「' + name + '」定居摸鱼村！(' + job + ')', 'event');
+  else addLog('👶 新村民「' + name + '」出生！(' + job + ')', 'good');
+  refreshRes();
+}
+
+function loseWorker(reason) {
+  if (G.workers.length <= 1) { addLog('⚠️ 村子只剩最后一人，无法再减少了！', 'bad'); return; }
+  var sorted = G.workers.slice().sort(function(a, b) { return a.morale - b.morale; });
+  var leaver = sorted[0];
+  G.workers = G.workers.filter(function(w) { return w.id !== leaver.id; });
+  G.pop = Math.max(1, G.pop - 1);
+  addLog('👋 「' + leaver.name + '」因' + reason + '离开了村子…', 'bad');
+  G.happy = Math.max(0, G.happy - 5);
+  refreshRes();
+}
+
+// ============================================================
+//  RANDOM EVENTS (改进触发机制)
+// ============================================================
+function triggerRandomEvent() {
+  if (G.event) return;
+  var ev = EVENT_POOL[Math.floor(Math.random() * EVENT_POOL.length)];
+  G.event = ev;
+  G.lastEventDay = G.day;
+  addLog('⚡ 随机事件触发: ' + ev.title, 'event');
+  renderTab();
+}
+
+function resolveEvent(idx) {
+  if (!G.event) return;
+  if (G.event.choices[idx]) G.event.choices[idx].action();
+  G.event = null;
+  refreshRes();
+  renderTab();
+}
+
+// ============================================================
+//  GATHER COOLDOWN REFRESH (only updates visuals, never touches onclick)
+// ============================================================
+function refreshGatherCooldowns() {
+  if (G.activeTab !== 'gather') return;
+  var now = Date.now();
+  for (var i = 0; i < GATHER_DEFS.length; i++) {
+    var g = GATHER_DEFS[i];
+    var last = G.lastGatherTime[g.id] || 0;
+    var elapsed = now - last;
+    var ready = elapsed >= g.cd;
+    var prog = Math.min(1, elapsed / g.cd);
+    var cdSec = Math.max(0, Math.ceil((g.cd - elapsed) / 1000));
+    var bar = document.getElementById('gp-' + g.id);
+    var status = document.getElementById('gs-' + g.id);
+    var card = document.getElementById('gc-' + g.id);
+    if (!bar || !status || !card) continue;
+    bar.style.width = (prog * 100).toFixed(0) + '%';
+    if (ready) {
+      card.classList.remove('disabled');
+      status.style.color = 'var(--green)';
+      status.textContent = '✓ 点击操作';
+    } else {
+      card.classList.add('disabled');
+      status.style.color = 'var(--text3)';
+      status.textContent = '冷却 ' + cdSec + 's';
+    }
+  }
+}
+
+// ============================================================
+//  DAY TICK
+// ============================================================
+function onNewDay() {
+  G.day++;
+  document.getElementById('day-num').textContent = G.day;
+  var b = G.buildings;
+  var farmProd = b.farm.built * (6 + b.farm.level * 2);
+  var sawProd = b.sawmill.built * (8 + b.sawmill.level * 2);
+  var mineProd = b.mine.built * (6 + b.mine.level * 2);
+  var pondFood = b.pond.built * (4 + b.pond.level);
+  var pondGold = b.pond.built * (8 + b.pond.level * 2);
+  var marketMult = b.market.built > 0 ? (1 + b.market.level * 0.2) : 1;
+  var foodConsume = G.pop * 3;
+
+  // --- 资源产出 ---
+  G.res.food += farmProd + pondFood - foodConsume;
+  G.res.wood += sawProd;
+  G.res.stone += mineProd;
+  G.res.gold += Math.round(pondGold * marketMult);
+
+  // --- 幸福度系统 (基于因子自动计算) ---
+  var bd = getHappyBreakdown();
+  var happyTarget = Math.max(0, Math.min(100, bd.total));
+  // 平滑趋近目标值
+  G.happy = G.happy + (happyTarget - G.happy) * 0.3;
+  G.happy = Math.max(0, Math.min(100, G.happy));
+
+  // --- 村民经验 & 升级 ---
+  for (var i = 0; i < G.workers.length; i++) {
+    var w = G.workers[i];
+    // 士气受幸福度影响
+    var happyBonus = G.happy >= 70 ? 2 : (G.happy >= 40 ? 0 : -3);
+    w.morale = Math.max(10, w.morale - 3 + happyBonus + Math.floor(Math.random() * 4));
+    // 温泉额外恢复士气
+    if (b.bath.built > 0) w.morale = Math.min(100, w.morale + 3);
+    w.xp += 10 + Math.floor(Math.random() * 10);
+    if (w.xp >= 100) { w.xp -= 100; w.level++; addLog('🌟 ' + w.name + ' 升级到 Lv' + w.level + '！', 'event'); }
+  }
+
+  // --- 戏台月度演出 (每5天) ---
+  if (b.theater.built > 0 && G.day % 5 === 0) {
+    G.happy = Math.min(100, G.happy + 10);
+    G.reputation += 2;
+    addLog('🎭 戏台演出大受欢迎！幸福+10，声望+2', 'event');
+  }
+
+  // --- 节日冷却 ---
+  if (G.festivalCooldown > 0) G.festivalCooldown--;
+
+  // --- 饥饿 ---
+  if (G.res.food < 0) {
+    G.res.food = 0;
+    G.hungerDays++;
+    G.happy = Math.max(0, G.happy - 10);
+    if (G.hungerDays === 1) addLog('⚠️ 粮食不足，村民挨饿！', 'bad');
+    else if (G.hungerDays === 2) { addLog('🚨 连续缺粮！再不改善将有村民出走', 'bad'); G.popFleeWarn = true; }
+    else if (G.hungerDays >= 3) { addLog('😢 连续缺粮' + G.hungerDays + '天，有村民离开了！', 'bad'); loseWorker('饥饿离村'); }
+    for (var i = 0; i < G.workers.length; i++) G.workers[i].morale = Math.max(5, G.workers[i].morale - 8);
+  } else {
+    if (G.hungerDays > 0) { G.hungerDays = 0; G.popFleeWarn = false; addLog('😌 粮食恢复，村民情绪稳定', 'good'); }
+    else addLog('🌅 第' + G.day + '天开始。粮+' + farmProd + ' 木+' + sawProd + ' 石+' + mineProd + ' 金+' + Math.round(pondGold * marketMult) + ' 幸福' + Math.round(G.happy) + '%', 'info');
+  }
+
+  // --- 低士气出走 ---
+  if (G.workers.length > 1) {
+    var avg = 0;
+    for (var i = 0; i < G.workers.length; i++) avg += G.workers[i].morale;
+    avg /= G.workers.length;
+    if (avg < 20 && Math.random() < 0.35) { addLog('😤 村民士气崩溃，有人离开了！', 'bad'); loseWorker('士气崩溃'); }
+  }
+
+  // --- 生育系统 ---
+  if (G.happy >= 70 && G.pop < G.popMax && G.res.food >= G.pop * 6) {
+    var rate = (G.happy - 65) * 0.4 + (b.tavern.built ? 5 : 0) + (b.bath.built ? 2 : 0);
+    G.birthProgress += rate;
+    if (G.birthProgress >= 100) { G.birthProgress = 0; birthNewWorker(false); }
+  } else {
+    G.birthProgress = Math.max(0, G.birthProgress - 5);
+  }
+
+  // --- 自动吸引居民系统 ---
+  if (G.happy >= 60 && G.pop < G.popMax && G.reputation >= 5) {
+    var attractRate = (G.happy - 55) * 0.3 + G.reputation * 0.4;
+    if (b.tavern.built > 0) attractRate += 3;
+    if (b.garden.built > 0) attractRate += 2;
+    if (b.shrine.built > 0) attractRate += 2;
+    if (b.bath.built > 0) attractRate += 3;
+    G.attractProgress += attractRate;
+    if (G.attractProgress >= 100) {
+      G.attractProgress = 0;
+      birthNewWorker(true);
+      G.reputation += 1;
+      addLog('🏠 摸鱼村声名远扬，一名外村人慕名而来定居！', 'event');
+    }
+  } else {
+    G.attractProgress = Math.max(0, G.attractProgress - 3);
+  }
+
+  // --- 高幸福度随机移民 (额外机制) ---
+  if (G.happy >= 85 && G.pop < G.popMax && Math.random() < 0.1) {
+    birthNewWorker(true);
+    addLog('🏃 远方旅人被村庄吸引，决定留下来！', 'event');
+  }
+
+  // --- 声望自然增长/衰减 ---
+  if (G.happy >= 75 && G.day % 3 === 0) G.reputation = Math.min(100, G.reputation + 1);
+  if (G.happy < 30 && G.day % 2 === 0) G.reputation = Math.max(0, G.reputation - 1);
+
+  // --- 随机事件 (改进：基于天数间隔，更频繁) ---
+  if (G.day >= G.nextEventDay && !G.event) {
+    setTimeout(triggerRandomEvent, 500);
+    // 下次事件间隔：2~5天随机
+    G.nextEventDay = G.day + 2 + Math.floor(Math.random() * 4);
+  }
+
+  refreshRes();
+  buildMap();
+  renderTab();
+}
+
+// ============================================================
+//  GAME LOOP
+// ============================================================
+var _lastTime = Date.now();
+
+function gameLoop() {
+  var now = Date.now();
+  var dt = (now - _lastTime) / 1000;
+  _lastTime = now;
+  G.tick++;
+  G.dayTimer += dt;
+  if (G.dayTimer >= G.dayLength) {
+    G.dayTimer -= G.dayLength;
+    onNewDay();
+  }
+  buildMap();
+  refreshGatherCooldowns();
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+(function() {
+  G.popMax = 3 + G.buildings.hut.built * 2;
+  refreshRes();
+  buildMap();
+  renderTab();
+  addLog('🎮 摸鱼村开始运营！建造建筑来发展村庄', 'event');
+  addLog('💡 建造花园、庙宇、温泉等提升幸福度', 'info');
+  addLog('💡 幸福度越高，越容易吸引新村民来定居', 'info');
+  addLog('💡 每30秒算一天，建筑自动产出，事件随机发生', 'info');
+  setInterval(gameLoop, 500);
+})();
+</script>
+</body>
+</html>
